@@ -1,26 +1,126 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --card: #fff;
+  --card-border: #e5e7eb;
+  --kanban-todo: #e3f0ff;
+  --kanban-progress: #f3e8ff;
+  --kanban-done: #e6fbe8;
+  --fc-page-bg-color: white;
+  --fc-neutral-bg-color: white;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-theme='dark'] {
+  --background: #18181b;
+  --foreground: #ededed;
+  --card: #232329;
+  --card-border: #232329;
+  --kanban-todo: #22304a;
+  --kanban-progress: #2a1e3a;
+  --kanban-done: #1d3a2a;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Quitar el borde azul de enfoque en eventos y celdas de FullCalendar */
+/* Aumentar especificidad para evitar !important */
+body .fc .fc-daygrid-event,
+body .fc .fc-event {
+  outline: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  min-height: 18px;
+  height: 22px;
+  padding: 0 6px;
+  margin: 1px 0;
+  line-height: 18px;
+}
+
+/* Ajuste para que los eventos no se vean tan altos */
+.fc .fc-daygrid-event {
+  margin-top: 2px;
+  margin-bottom: 2px;
+  min-height: 20px;
+  height: 24px;
+  line-height: 20px;
+}
+
+/* Ajuste para quitar el borde azul de selección de eventos (focus-visible) */
+.fc .fc-event.fc-event-mirror,
+.fc .fc-event:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Eliminar cualquier borde azul de focus que venga de estilos inline */
+.fc .fc-event[style*='box-shadow'] {
+  box-shadow: none !important;
+}
+
+/* Eliminar fondo azul de días o celdas */
+.fc-daygrid-day,
+.fc-timegrid-col {
+  background-color: transparent !important;
+}
+
+/* Eliminar fondo de eventos */
+.fc-event {
+  background-color: transparent !important;
+  border: none !important;
+}
+
+/* Eliminar resaltado (hover/selección) */
+.fc-daygrid-day:hover,
+.fc-daygrid-day.fc-highlight {
+  background-color: transparent !important;
+}
+
+[data-theme='dark'] .fc {
+  --fc-page-bg-color: #18181b;
+  --fc-neutral-bg-color: #18181b;
+  --fc-list-event-hover-bg-color: #232329;
+  --fc-border-color: #232329;
+}
+
+[data-theme='dark'] .fc .fc-daygrid-event,
+[data-theme='dark'] .fc .fc-event {
+  color: #ededed;
+}
+
+[data-theme='dark'] .fc .fc-daygrid-day,
+[data-theme='dark'] .fc .fc-timegrid-col {
+  background-color: #18181b !important;
+}
+
+[data-theme='dark'] .fc .fc-event {
+  background-color: transparent !important;
+  border: none !important;
+}
+
+[data-theme='dark'] .fc .fc-daygrid-day:hover,
+[data-theme='dark'] .fc .fc-daygrid-day.fc-highlight {
+  background-color: #232329 !important;
+}
+
+.gantt-arrow-tooltip .ant-tooltip-inner {
+  background: white;
+  color: #333;
+  border: 1px solid #e0e0e0;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.gantt-arrow-tooltip .ant-tooltip-arrow::before {
+  background: white;
+  border: 1px solid #e0e0e0;
 }

@@ -1,63 +1,124 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { createPagesBrowserClient } from '@supabase/auth-helpers-nextjs';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
+import { toast } from 'sonner';
+import { supabase } from '@/lib/supabase/client';
 
-const supabase = createPagesBrowserClient();
+type AuthError = {
+  message: string;
+  status?: number;
+  error?: string;
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const router = useRouter(); // 👈 Inicializar router
+  const [loginDisabled, setLoginDisabled] = useState(false);
+  const [rateLimitTimeout, setRateLimitTimeout] =
+    useState<NodeJS.Timeout | null>(null);
+  const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectedFrom = searchParams.get('redirectedFrom') || '/dashboard';
 
-  // Redirigir si ya está autenticado (incluye login social)
   useEffect(() => {
+    let mounted = true;
     const checkSession = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      console.log('Usuario detectado en useEffect:', user);
-      if (user) {
-        router.push('/dashboard');
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (mounted && sessionData?.session?.user) {
+          router.replace(redirectedFrom);
+        }
+      } catch {
+        // No mostrar error visual aquí
       }
     };
     checkSession();
-    // También puedes suscribirte a cambios de sesión si quieres más inmediatez
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        console.log('Cambio de sesión detectado:', session);
-        if (session?.user) {
-          router.push('/dashboard');
-        }
-      }
-    );
-    return () => {
-      listener?.subscription.unsubscribe();
-    };
-  }, [router]);
-
-  // 2. Modificar handleLogin para redirigir
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    console.log('Usuario después de login:', user);
-    if (error) {
-      alert('Error: ' + error.message);
-    } else {
-      window.location.href = '/dashboard'; // Forzar recarga completa
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        router.replace(redirectedFrom);
+      }
+    });
+    return () => {
+      mounted = false;
+      subscription?.unsubscribe();
+    };
+  }, [router, redirectedFrom]);
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthErrorMsg(null);
+    if (!email || !password) {
+      setAuthErrorMsg('Por favor ingresa tu correo y contraseña');
+      toast.error('Por favor ingresa tu correo y contraseña');
+      return;
+    }
+    if (loginDisabled) return;
+    try {
+      setLoginDisabled(true);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) throw error;
+      if (data?.session) {
+        window.location.href = redirectedFrom;
+      } else {
+        throw new Error(
+          'No se pudo iniciar sesión. Por favor, intenta de nuevo.'
+        );
+      }
+    } catch (error) {
+      const authError = error as AuthError;
+      let errorMessage =
+        'Error al iniciar sesión. Por favor, verifica tus credenciales.';
+      if (authError.message?.includes('Invalid login credentials')) {
+        errorMessage = 'Correo o contraseña incorrectos';
+      } else if (authError.message?.includes('Email not confirmed')) {
+        errorMessage =
+          'Por favor, verifica tu correo electrónico antes de iniciar sesión.';
+      } else if (authError.message?.includes('rate limit')) {
+        errorMessage =
+          'Has realizado demasiados intentos. Espera unos segundos antes de volver a intentarlo.';
+        if (rateLimitTimeout) clearTimeout(rateLimitTimeout);
+        const timeout = setTimeout(() => setLoginDisabled(false), 10000);
+        setRateLimitTimeout(timeout);
+      }
+      setAuthErrorMsg(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      if (!rateLimitTimeout) setLoginDisabled(false);
     }
   };
 
   return (
-    <div className='min-h-screen flex items-center justify-center bg-gray-50 p-4'>
-      <div className='bg-white rounded-lg shadow-sm w-full max-w-md p-8'>
+    <div className='min-h-screen flex flex-col items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8'>
+      <div className='max-w-md w-full space-y-8'>
+        {authErrorMsg && (
+          <div className='mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded text-center'>
+            {authErrorMsg}
+          </div>
+        )}
+        <div className='flex flex-col items-center justify-center mb-2'>
+          <Image
+            src='/Mantenix/Mantenix.png'
+            alt='Mantenix'
+            width={80}
+            height={80}
+            className='mb-2 rounded-lg'
+            priority
+          />
+          <h1 className='text-3xl font-extrabold text-gray-900 text-center'>
+            Mantenix
+          </h1>
+          <p className='mt-2 text-gray-500 text-center text-sm'>
+            Sistema integral de gestión de mantenimiento y proyectos
+          </p>
+        </div>
         {/* Título y enlace de registro */}
         <div className='text-center mb-8'>
           <h1 className='text-3xl font-bold text-gray-900 mb-2'>
@@ -74,7 +135,7 @@ export default function LoginPage() {
         </div>
 
         {/* Formulario */}
-        <form onSubmit={handleLogin} className='space-y-4'>
+        <form onSubmit={handleEmailLogin} className='space-y-4'>
           {/* Campo Email */}
           <div>
             <label
@@ -115,8 +176,11 @@ export default function LoginPage() {
           <div className='flex justify-center'>
             <button
               type='submit'
-              className='bg-primary hover:bg-primary-dark text-white font-medium py-2 px-8 rounded-lg'>
-              Iniciar sesión
+              className={`bg-primary hover:bg-primary-dark text-white font-medium py-2 px-8 rounded-lg ${
+                loginDisabled ? 'opacity-60 cursor-not-allowed' : ''
+              }`}
+              disabled={loginDisabled}>
+              {loginDisabled ? 'Espera...' : 'Iniciar sesión'}
             </button>
           </div>
 
@@ -130,32 +194,35 @@ export default function LoginPage() {
           </div>
         </form>
 
-        {/* Separador */}
-        <div className='flex items-center my-6'>
-          <div className='flex-grow border-t border-gray-300'></div>
-          <span className='mx-4 text-gray-500'>o conéctate con</span>
-          <div className='flex-grow border-t border-gray-300'></div>
-        </div>
+        {/* Separador y botones de OAuth deshabilitados temporalmente */}
+        {/*
+          <div className='flex items-center my-6'>
+            <div className='flex-grow border-t border-gray-300'></div>
+            <span className='mx-4 text-gray-500'>o conéctate con</span>
+            <div className='flex-grow border-t border-gray-300'></div>
+          </div>
 
-        {/* Botones de OAuth (centrados) */}
-        <div className='flex flex-col items-center gap-2'>
-          <button
-            onClick={() =>
-              supabase.auth.signInWithOAuth({ provider: 'google' })
-            }
-            className='flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-medium py-2 px-6 rounded-lg hover:bg-gray-50 w-full justify-center'>
-            <img src='/google-icon.svg' alt='Google' className='w-5 h-5' />
-            Google
-          </button>
-          <button
-            onClick={() =>
-              supabase.auth.signInWithOAuth({ provider: 'github' })
-            }
-            className='flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-medium py-2 px-6 rounded-lg hover:bg-gray-50 w-full justify-center'>
-            <img src='/github-icon.svg' alt='GitHub' className='w-5 h-5' />
-            GitHub
-          </button>
-        </div>
+          <div className='flex flex-col items-center gap-2'>
+            <button
+              onClick={() =>
+                supabase.auth.signInWithOAuth({ provider: 'google' })
+              }
+              className='flex items-center gap-2 bg-white border border-gray-300 text-gray-400 font-medium py-2 px-6 rounded-lg cursor-not-allowed w-full justify-center opacity-50'
+              disabled>
+              <Image src='/google-icon.svg' alt='Google' width={20} height={20} />
+              Google (próximamente)
+            </button>
+            <button
+              onClick={() =>
+                supabase.auth.signInWithOAuth({ provider: 'github' })
+              }
+              className='flex items-center gap-2 bg-white border border-gray-300 text-gray-400 font-medium py-2 px-6 rounded-lg cursor-not-allowed w-full justify-center opacity-50'
+              disabled>
+              <Image src='/github-icon.svg' alt='GitHub' width={20} height={20} />
+              GitHub (próximamente)
+            </button>
+          </div>
+          */}
       </div>
     </div>
   );

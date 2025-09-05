@@ -1,0 +1,50 @@
+{
+  "CodeGPT.apiKey": "CodeGPT Plus",
+  // No cerrar automáticamente editores inactivos
+  "workbench.editor.enablePreview": false,
+  // No cerrar automáticamente grupos de editores
+  "workbench.editor.closeEmptyGroups": false,
+  // Mantener archivos abiertos al hacer doble click
+  "workbench.editor.enablePreviewFromQuickOpen": false,
+  // Limitar archivos abiertos para evitar sobrecarga
+  "workbench.editor.limit.enabled": true,
+  "workbench.editor.limit.perEditorGroup": true,
+  // Mejorar rendimiento en proyectos grandes
+  "files.watcherExclude": {
+    "**/node_modules/*": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/dist/**": true,
+    "**/.next/**": true
+  },
+  // Excluir carpetas grandes del explorador y búsqueda
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/.git": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/build": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.git": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/build": true
+  },
+  // Desactivar minimapa si no lo usas
+  "editor.minimap.enabled": false,
+
+  "files.hotExit": "off",
+  "workbench.editor.restoreViewState": false,
+  "workbench.startupEditor": "none",
+  "search.followSymlinks": false,
+  "explorer.autoReveal": false,
+  // Mejorar rendimiento TypeScript/JavaScript
+  "typescript.tsserver.maxTsServerMemory": 2048,
+  "editor.quickSuggestions": {
+    "strings": false
+  },
+  // Desactivar telemetría y crash reporter
+  "telemetry.enableTelemetry": false
+}

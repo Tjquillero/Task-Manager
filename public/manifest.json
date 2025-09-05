@@ -1,0 +1,26 @@
+{
+  "name": "Mantenix",
+  "short_name": "Mantenix",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#14544a",
+  "theme_color": "#14544a",
+  "description": "Sistema integral de gestión de mantenimiento y proyectos.",
+  "icons": [
+    {
+      "src": "/Mantenix/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/Mantenix/apple-touch-icon-Kittl.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/Mantenix/favicon.ico",
+      "sizes": "48x48 32x32 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

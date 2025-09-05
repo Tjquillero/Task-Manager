@@ -14,7 +14,7 @@ export default function Home() {
       } = await supabase.auth.getUser();
       console.log('Redirección Home: usuario detectado:', user);
       if (user) {
-        window.location.href = '/dashboard'; // Forzar recarga completa
+        router.replace('/dashboard');
       } else {
         router.push('/login');
       }
@@ -26,7 +26,7 @@ export default function Home() {
   return (
     <div className='min-h-screen flex items-center justify-center bg-gray-100'>
       <div className='text-center'>
-        <h1 className='text-4xl font-bold text-gray-900 mb-4'>Task Manager</h1>
+        <h1 className='text-4xl font-bold text-gray-900 mb-4'>Mantenix</h1>
         <p className='text-gray-600'>Cargando...</p>
       </div>
     </div>
